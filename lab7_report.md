@@ -81,7 +81,7 @@ This is the best Lab 2 construction heuristic on TSPA. On TSPB the NN-based weig
 
 ## 3. Computational experiment
 
-Each of the 8 LNS versions is run 20 times per instance, every run from its own random solution with its own seed (`np.random.SeedSequence(0)`). The stopping condition is the average running time of one MSLS run measured in Lab 6: **TSPA 21.705 s, TSPB 24.078 s**. Runs are executed in 4 parallel worker processes (one run per process; Apple M5 with 4 performance cores); the run order is shuffled so machine load affects all LNS versions equally. Lab 6 MSLS/ILS ran serially, so parallel execution (memory bandwidth, thermals) may give LNS slightly less compute within the same wall-clock budget; the comparison with Lab 6 is therefore, if anything, conservative for LNS. Differences between LNS versions are tested with the two-sided Mann-Whitney U test on the 20 final costs (α = 0.05). Lab 6 stored only summary values, so no test against MSLS/ILS is possible.
+Each of the 8 LNS versions is run 20 times per instance, every run from its own random solution with its own seed (`np.random.SeedSequence(0)`). The stopping condition is the average running time of one MSLS run measured in Lab 6: **TSPA 21.705 s, TSPB 24.078 s**. Runs are executed in 4 parallel worker processes (one run per process; Apple M5 with 4 performance cores); the run order is shuffled so machine load affects all LNS versions equally. Lab 6 MSLS/ILS ran serially, so parallel execution (memory bandwidth, thermals) may give LNS slightly less compute within the same wall-clock budget; the comparison with Lab 6 is therefore, if anything, conservative for LNS.
 
 ## 4. Results
 
@@ -384,18 +384,14 @@ The implementation is in `lab7.py` (destroy and repair operators, LNS loop) and 
 
 ## 9. Conclusions
 
-`p` = two-sided Mann-Whitney U test, 20 vs 20 runs.
-
 1. **LNS vs MSLS and ILS.** Every LNS version has a better mean than MSLS (Lab 6) on both instances (worst LNS mean: TSPA 72500.6 vs 73810.6; TSPB 49895.9 vs 50284.1). LNS is **not better than ILS**:
    - TSPA: only the two 3-5 subpaths versions match the ILS mean. With LS the mean is 71699.9 vs 71788.6 and the range is narrower (71649-71766 vs 71559-72213); without LS the mean is 71787.5.
    - TSPB: ILS has a better mean than all 8 LNS versions (48446.8 vs 48630.9 for the best one) and a tighter max (48966 vs 49849).
 
-   No significance test is possible here, because Lab 6 kept only summary values.
+2. **Destroy operators.** 3-5 subpaths is the best operator in 3 of 4 settings. The exception is TSPB without LS, where it practically ties with random nodes (49062.7 vs 49082.7). Single subpath is the worst on TSPB, in both variants. On TSPA, random nodes, single subpath and cost-aware are close to each other (means 72141.6-72500.6). Hypothesis (not measured): several medium-length holes let the repair re-route and re-select nodes in several regions at once. One long hole changes only one region, and isolated one-node holes leave little room for change.
 
-2. **Destroy operators.** 3-5 subpaths is the best operator in 3 of 4 settings (all `p < 0.01` vs every other operator). The exception is TSPB without LS, where it ties with random nodes (49062.7 vs 49082.7, `p = 0.95`). Single subpath is significantly the worst on TSPB, in both variants (`p < 0.02` vs random nodes and vs cost-aware). On TSPA, random nodes, single subpath and cost-aware are statistically indistinguishable (`p ≥ 0.17`). Hypothesis (not measured): several medium-length holes let the repair re-route and re-select nodes in several regions at once. One long hole changes only one region, and isolated one-node holes leave little room for change.
+3. **Local search after repair.** LS lowers the mean for every operator. The largest gains are for single subpath (TSPA 72500.6 → 72141.6, TSPB 49895.9 → 49503.9) and 3-5 subpaths on TSPB (49062.7 → 48630.9); for random nodes the gain is small (TSPA 72345.2 → 72310.6, TSPB 49082.7 → 49008.2). LS costs 14-20% of the iterations (e.g. TSPA 3-5 subpaths: 6126.9 vs 7313.6 per run).
 
-3. **Local search after repair.** LS lowers the mean for every operator. The gain is significant only for the two subpath operators (single subpath: TSPA `p = 0.005`, TSPB `p = 0.006`; 3-5 subpaths: TSPA `p < 0.001`, TSPB `p = 0.006`). It is not significant for random nodes or cost-aware (`p ≥ 0.17`). LS costs 14-20% of the iterations (e.g. TSPA 3-5 subpaths: 6126.9 vs 7313.6 per run).
-
-4. **Cost-aware heuristic destroy.** Biasing removal towards costly / long-detour nodes (`∝ g(v)^2`) gives no improvement over uniform random removal. The differences are not significant in any of the 4 settings (`p ≥ 0.09`; e.g. TSPA +LS 72308.2 vs 72310.6, TSPB no LS 49382.8 vs 49082.7). Hypothesis (not measured): in a local optimum, nodes with a high removal gain are usually in the tour because no cheaper node fits there. The repair then re-inserts them, so the bias mostly reduces diversification.
+4. **Cost-aware heuristic destroy.** Biasing removal towards costly / long-detour nodes (`∝ g(v)^2`) gives no improvement over uniform random removal. Its mean is practically equal or worse in all 4 settings (e.g. TSPA +LS 72308.2 vs 72310.6, TSPB no LS 49382.8 vs 49082.7). Hypothesis (not measured): in a local optimum, nodes with a high removal gain are usually in the tour because no cheaper node fits there. The repair then re-inserts them, so the bias mostly reduces diversification.
 
 5. **Comparison with earlier methods.** All 8 LNS versions are better in mean, min and max than the best greedy heuristic (Lab 2: weighted 2-regret cycle on TSPA, weighted 2-regret NN on TSPB) and than the best local search overall (Lab 3: greedy 2-opt, TSPA 72977.8, TSPB 52507.0) on both instances.
